@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare MDK
+        run: |
+          V=1.21.1-52.1.8
+          curl -fL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/$V/forge-$V-mdk.zip
+          unzip -q mdk.zip -d mdk
+          rm -rf mdk/src/main/java
+          unzip -o sansmod-src.zip -d mdk
+          sed -i 's/^mod_id=.*/mod_id=sansmod/; s/^mod_name=.*/mod_name=Sans Mod/; s/^mod_group_id=.*/mod_group_id=com.example.sansmod/' mdk/gradle.properties
+      - name: Build
+        run: |
+          cd mdk
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v5
+        with:
+          name: sansmod
+          path: mdk/build/libs/*.jar
